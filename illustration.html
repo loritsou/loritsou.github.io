@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <script src="theme.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Illustration — Lori Tsou</title>
   <style>
@@ -147,7 +148,7 @@
       position: fixed;
       bottom: 2rem;
       right: 2.5rem;
-      color: rgba(44,40,37,0.55);
+      color: rgba(var(--dark-rgb), 0.55);
       font-size: 0.85rem;
       letter-spacing: 0.12em;
       text-transform: uppercase;
@@ -166,7 +167,7 @@
     .hint-line {
       width: 1px;
       height: 56px;
-      background: rgba(44,40,37,0.35);
+      background: rgba(var(--dark-rgb), 0.35);
       animation: growLine 1s ease forwards, bounce 1s ease-in-out infinite 1s;
       transform-origin: top;
     }
@@ -300,7 +301,7 @@
 .menu-overlay {
   position: fixed;
   inset: 0;
-  background: #f4f5f6;
+  background: var(--bg);
   z-index: 300;
   display: flex;
   flex-direction: column;
@@ -343,6 +344,7 @@
   .hamburger { display: flex; }
 }
   </style>
+  <link rel="stylesheet" href="theme.css">
 </head>
 <body>
 
@@ -363,7 +365,6 @@
       <a href="motion-graphics.html">Motion Graphics</a>
       <a href="packaging-design.html">Packaging Design</a>
       <a href="event-signage.html">Event Design</a>
-      <a href="web-design.html">Web Design</a>
       <a href="illustration.html">Illustration</a>
     </nav>
   </div>

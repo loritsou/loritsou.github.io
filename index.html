@@ -2,14 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <script src="theme.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lori Tsou</title>
   <style>
+    :root { --pink: #e84b74; --dark: #2c2825; --bg: #f4f5f6; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
       font-family: 'Segoe UI', system-ui, sans-serif;
-      color: #2c2825;
+      color: var(--dark);
       overflow: hidden;
       height: 100%;
     }
@@ -90,12 +92,12 @@
     }
     .panel-link:hover { opacity: 1; color: #e84b74; }
 
-    .p0 { background: #fafafa; }
-    .p1 { background: #f4f5f6; }
-    .p2 { background: #edeef0; }
-    .p3 { background: #e4e6e9; }
-    .p4 { background: #edeef0; }
-    .p5 { background: #fafafa; }
+    .p0 { background: var(--panel-1); }
+    .p1 { background: var(--panel-2); }
+    .p2 { background: var(--panel-3); }
+    .p3 { background: var(--panel-4); }
+    .p4 { background: var(--panel-3); }
+    .p5 { background: var(--panel-1); }
 
     .title-panel {
       flex-direction: column;
@@ -140,7 +142,7 @@
       position: fixed;
       bottom: 2rem;
       right: 2.5rem;
-      color: rgba(44,40,37,0.55);
+      color: rgba(var(--dark-rgb), 0.55);
       font-size: 0.85rem;
       letter-spacing: 0.2em;
       text-transform: uppercase;
@@ -160,7 +162,7 @@
     .hint-line {
       width: 1px;
       height: 56px;
-      background: rgba(44,40,37,0.35);
+      background: rgba(var(--dark-rgb), 0.35);
       animation: growLine 1s ease forwards, bounce 1s ease-in-out infinite 1s;
       transform-origin: top;
     }
@@ -244,7 +246,7 @@
     .about-img-placeholder {
       width: 34vw;
       height: 52vh;
-      background: rgba(44,40,37,0.08);
+      background: rgba(var(--dark-rgb), 0.08);
       border-radius: 4px;
       flex-shrink: 0;
       display: flex;
@@ -346,7 +348,7 @@
   display: block;
   width: 22px;
   height: 2px;
-  background: #2c2825;
+  background: var(--dark);
   transition: all 0.3s ease;
 }
 .hamburger.open span:nth-child(1) {
@@ -362,7 +364,7 @@
 .menu-overlay {
   position: fixed;
   inset: 0;
-  background: #f4f5f6;
+  background: var(--bg);
   z-index: 300;
   display: flex;
   flex-direction: column;
@@ -387,7 +389,7 @@
   font-size: clamp(1.4rem, 6vw, 2rem);
   font-weight: 700;
   text-decoration: none;
-  color: #2c2825;
+  color: var(--dark);
   letter-spacing: -0.02em;
   display: flex;
   align-items: baseline;
@@ -405,6 +407,7 @@
   .hamburger { display: flex; }
 }
   </style>
+  <link rel="stylesheet" href="theme.css">
 </head>
 <body>
 
@@ -420,7 +423,6 @@
       <a href="motion-graphics.html">Motion Graphics</a>
       <a href="packaging-design.html">Packaging Design</a>
       <a href="event-signage.html">Event Design</a>
-      <a href="web-design.html">Web Design</a>
       <a href="illustration.html">Illustration</a>
     </nav>
   </div>
@@ -500,16 +502,6 @@
       </div>
     </section>
 
-    <section class="panel p0">
-      <div class="panel-frame">
-        <a href="web-design.html"><img class="panel-img" src="RLlaptop1.png" alt="Web Design" style="object-fit: cover;" loading="lazy" decoding="async" /></a>
-      </div>
-      <div class="panel-content">
-        <h1>Web Design.</h1>
-        <p>UI design and development.</p>
-        <a class="panel-link" href="web-design.html">View more →</a>
-      </div>
-    </section>
 
     <section class="panel p2">
       <div class="panel-frame">
@@ -552,7 +544,6 @@
     <a class="section-link" href="motion-graphics.html">Motion Graphics</a>
     <a class="section-link" href="packaging-design.html">Packaging Design</a>
     <a class="section-link" href="event-signage.html">Event Design</a>
-    <a class="section-link" href="web-design.html">Web Design</a>
     <a class="section-link" href="illustration.html">Illustration</a>
     <button class="section-link" id="aboutLink"><span class="sl-num">—</span> About Me</button>
   </nav>
@@ -562,7 +553,7 @@
     // Cycle through titles with delete/type animation + colored segments
     const titleHeading = document.getElementById('titleHeading');
     const titles = [
-      [{ text: 'Lori', color: '#000000' }, { text: ' Tsou.', color: null }],
+      [{ text: 'Lori', color: 'var(--ink)' }, { text: ' Tsou.', color: null }],
       [{ text: 'Senior ', color: null }, { text: 'Designer.', color: '#e84b74' }],
       [{ text: 'Artist.', color: null }],
       [{ text: 'Creative.', color: '#e84b74' }],

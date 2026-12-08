@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme-lock="light">
 <head>
   <meta charset="UTF-8" />
+  <script src="theme.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Brand Strategy — Lori Tsou</title>
   <style>
@@ -88,7 +89,7 @@
     .menu-overlay {
       position: fixed;
       inset: 0;
-      background: #faf7f4;
+      background: var(--bg);
       z-index: 300;
       display: flex;
       flex-direction: column;
@@ -554,7 +555,7 @@
       align-items: center;
       gap: 4rem;
       padding: 0 4rem;
-      background: var(--bg);
+      background: #faf7f4;
       overflow: hidden;
     }
     .fw-review-body {
@@ -674,6 +675,7 @@
       .fw-ads-stack { gap: 0.5rem; }
     }
   </style>
+  <link rel="stylesheet" href="theme.css">
 </head>
 <body>
 
@@ -694,7 +696,6 @@
       <a href="motion-graphics.html">Motion Graphics</a>
       <a href="packaging-design.html">Packaging Design</a>
       <a href="event-signage.html">Event Design</a>
-      <a href="web-design.html">Web Design</a>
       <a href="illustration.html">Illustration</a>
     </nav>
   </div>

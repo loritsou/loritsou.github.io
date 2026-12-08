@@ -1,0 +1,49 @@
+/* Shared light/dark tokens. Loaded after each page's own <style>. */
+:root {
+  --dark-rgb: 44, 40, 37;
+  --bg-rgb: 244, 245, 246;
+  --ink: #000000;
+  --panel-1: #fafafa;
+  --panel-2: #f4f5f6;
+  --panel-3: #edeef0;
+  --panel-4: #e4e6e9;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --dark: #ebe7e3;
+  --bg: #161514;
+  --dark-rgb: 235, 231, 227;
+  --bg-rgb: 22, 21, 20;
+  --ink: #ffffff;
+  --panel-1: #1a1918;
+  --panel-2: #161514;
+  --panel-3: #1f1d1c;
+  --panel-4: #252321;
+}
+
+/* The fixed nav multiplies onto the page, which hides light text on a dark ground. */
+:root[data-theme="dark"] nav { mix-blend-mode: normal; }
+
+.theme-toggle {
+  position: fixed;
+  top: calc(1.35rem + env(safe-area-inset-top, 0px));
+  right: 3.6rem;
+  z-index: 301;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dark);
+  opacity: 0.7;
+  cursor: pointer;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+.theme-toggle:hover { opacity: 1; color: var(--pink, #e84b74); }
+.theme-toggle .icon-sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+:root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
