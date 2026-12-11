@@ -147,10 +147,27 @@
   </main>
 
   <script>
-    // Tallies are shared by every visitor through a free public counter service.
+    // Tallies are shared by every visitor through a free public counter service
+    // (abacus), which allows 30 requests per 10 seconds per visitor. To stay well
+    // under that, five days share one counter: each day is three digits of it
+    // (day 1 = ones/tens/hundreds, day 2 = the next three, ...), so the whole
+    // month loads in 7 requests and a click or undo adds or subtracts 1000^n.
     const API = 'https://abacus.jasoncameron.dev';
-    // Change this name to start every day back at zero.
-    const NS = 'marketing-meetup-dec-2026-v2';
+    const NS = 'marketing-meetup-dec-2026-v3';
+    const DAYS_PER_GROUP = 5;
+    const BASE = 1000;
+    // Keys returned by /create for days-0 ... days-6. They let the page add and
+    // subtract; to reset everything, create new counters under a new NS and paste
+    // their keys here.
+    const GROUP_KEYS = [
+      'bddf899c-5d99-4d3e-b1eb-da5c8819a614',
+      'c48be2f9-b2b8-4e06-81b9-f7cb405602d4',
+      '68503313-5357-4ff2-946d-a688cbdb71e8',
+      '54e2c3f7-b3f5-402d-ba76-c9736aca87fc',
+      '316b5ca6-1ef0-43e1-9825-d764c67f180c',
+      '1038160f-45fd-4b11-8341-99d93f373ace',
+      'c56e9577-128c-4c9c-8ec2-2debd0348bad'
+    ];
     const grid = document.getElementById('grid');
     const note = document.getElementById('note');
 
@@ -189,13 +206,22 @@
       return `<svg viewBox="0 0 ${w} 24" style="width:auto;height:clamp(14px,2.4vw,22px)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${s}</svg>`;
     }
 
-    // The counter service can only count up, so each day keeps two counters:
-    // clicks (day-N) and undos (day-N-undo). The tally shown is the difference.
-    const totals = {};
+    const counts = {};
+    const groupOf = d => Math.floor((d - 1) / DAYS_PER_GROUP);
+    const placeOf = d => BASE ** ((d - 1) % DAYS_PER_GROUP);
+
+    // Read every day in one group out of that group's packed counter value.
+    function unpack(group, value) {
+      for (let i = 0; i < DAYS_PER_GROUP; i++) {
+        const d = group * DAYS_PER_GROUP + i + 1;
+        if (d > 31) break;
+        counts[d] = Math.floor(value / BASE ** i) % BASE;
+        render(d);
+      }
+    }
 
     function render(d) {
-      const { adds = 0, undos = 0 } = totals[d] || {};
-      const count = Math.max(0, adds - undos);
+      const count = Math.max(0, counts[d] || 0);
       const cell = cells[d - 1];
       const btn = cell.querySelector('.day');
       let html = '';
@@ -213,54 +239,58 @@
       cell.innerHTML =
         `<button class="day" type="button"><span class="num">${d}</span><span class="count"></span><span class="tallies"></span></button>` +
         `<button class="undo" type="button" aria-label="Undo your tally for December ${d}">Undo</button>`;
-      cell.querySelector('.day').addEventListener('click', () => change(d, 'adds'));
-      cell.querySelector('.undo').addEventListener('click', () => change(d, 'undos'));
+      cell.querySelector('.day').addEventListener('click', () => change(d, 1));
+      cell.querySelector('.undo').addEventListener('click', () => change(d, -1));
       grid.appendChild(cell);
       cells.push(cell);
-      totals[d] = { adds: 0, undos: 0 };
+      counts[d] = 0;
       render(d);
     }
 
-    const key = (d, kind) => `day-${d}${kind === 'undos' ? '-undo' : ''}`;
-
     async function load() {
       let failed = false;
-      await Promise.all(cells.map(async (_, i) => {
-        const d = i + 1;
-        await Promise.all(['adds', 'undos'].map(async kind => {
-          try {
-            const r = await fetch(`${API}/get/${NS}/${key(d, kind)}`);
-            if (r.ok) totals[d][kind] = (await r.json()).value || 0;
-          } catch (e) { failed = true; }
-        }));
-        render(d);
+      await Promise.all(GROUP_KEYS.map(async (_, g) => {
+        try {
+          const r = await fetch(`${API}/get/${NS}/days-${g}`, { cache: 'no-store' });
+          if (!r.ok) throw new Error();
+          unpack(g, (await r.json()).value || 0);
+        } catch (e) { failed = true; }
       }));
-      if (failed) note.textContent = 'Couldn’t load the tallies. Refresh to try again.';
+      note.textContent = failed ? 'Couldn’t load all the tallies. Refresh to try again.' : '';
     }
 
+    // One request at a time per group, so rapid clicks don't trip the rate limit
+    // or overlap.
     const busy = new Set();
 
-    async function change(d, kind) {
-      if (kind === 'undos' && !(mine[d] > 0)) return;
-      if (busy.has(d)) return;
-      busy.add(d);
+    async function change(d, delta) {
+      if (delta < 0 && !(mine[d] > 0)) return;
+      if (delta > 0 && counts[d] >= BASE - 1) return;
+      const g = groupOf(d);
+      if (busy.has(g)) return;
+      busy.add(g);
       try {
-        const r = await fetch(`${API}/hit/${NS}/${key(d, kind)}`);
+        const r = await fetch(`${API}/update/${NS}/days-${g}?value=${delta * placeOf(d)}`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${GROUP_KEYS[g]}` }
+        });
         if (!r.ok) throw new Error();
-        totals[d][kind] = (await r.json()).value;
-        mine[d] = (mine[d] || 0) + (kind === 'adds' ? 1 : -1);
+        mine[d] = (mine[d] || 0) + delta;
         if (mine[d] <= 0) delete mine[d];
         saveMine();
-        render(d);
-        note.textContent = kind === 'adds' ? `Tally added for December ${d}.` : `Tally removed from December ${d}.`;
+        // The response carries the latest total, including other people's clicks.
+        unpack(g, (await r.json()).value);
+        note.textContent = delta > 0 ? `Tally added for December ${d}.` : `Tally removed from December ${d}.`;
       } catch (e) {
         note.textContent = 'That click didn’t save. Try again in a moment.';
       } finally {
-        busy.delete(d);
+        busy.delete(g);
       }
     }
 
     load();
+    // Pick up other people's clicks without a refresh.
+    setInterval(() => { if (!document.hidden) load(); }, 30000);
   </script>
 </body>
 </html>
