@@ -149,7 +149,8 @@
   <script>
     // Tallies are shared by every visitor through a free public counter service.
     const API = 'https://abacus.jasoncameron.dev';
-    const NS = 'maketing-meetup-dec-2026';
+    // Change this name to start every day back at zero.
+    const NS = 'marketing-meetup-dec-2026-v2';
     const grid = document.getElementById('grid');
     const note = document.getElementById('note');
 
@@ -158,12 +159,10 @@
       set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
     };
     // How many tallies this visitor has added per day, so they can only undo their own.
-    let mine = store.get('meetup-mine');
-    if (!mine) {
-      mine = {};
-      (store.get('meetup-voted') || []).forEach(d => { mine[d] = 1; });
-    }
-    const saveMine = () => store.set('meetup-mine', mine);
+    // Keyed to NS so a reset also clears everyone's Undo buttons.
+    const MINE_KEY = `meetup-mine-${NS}`;
+    const mine = store.get(MINE_KEY) || {};
+    const saveMine = () => store.set(MINE_KEY, mine);
 
     ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(d => {
       const el = document.createElement('div');
