@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <script src="../theme.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Marketing Meetup</title>
+  <style>
+    :root { --pink: #e84b74; --dark: #2c2825; --bg: #f4f5f6; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: var(--dark);
+      background: var(--bg);
+      min-height: 100vh;
+      padding: 5rem 16px 4rem;
+    }
+
+    .wrap { max-width: 880px; margin: 0 auto; }
+
+    .eyebrow {
+      font-size: 0.75rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--pink);
+      margin-bottom: 0.6rem;
+    }
+
+    h1 { font-size: clamp(2.2rem, 6vw, 4rem); font-weight: 700; line-height: 1.05; }
+
+    .prompt {
+      margin-top: 1rem;
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      opacity: 0.75;
+    }
+
+    .month {
+      margin-top: 2.5rem;
+      font-size: 0.85rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      opacity: 0.6;
+    }
+
+    .grid {
+      margin-top: 0.8rem;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .dow {
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      opacity: 0.5;
+      text-align: center;
+      padding-bottom: 0.4rem;
+    }
+
+    .day, .blank { aspect-ratio: 1 / 1; border-radius: 4px; }
+
+    .day {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 0.5rem;
+      background: var(--panel-1);
+      border: 1px solid rgba(var(--dark-rgb), 0.1);
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .day:hover { border-color: var(--pink); }
+    .day:active { transform: scale(0.97); }
+    .day.voted { border-color: var(--pink); }
+
+    .num { font-size: clamp(0.8rem, 1.6vw, 1rem); font-weight: 600; }
+
+    .tallies {
+      margin-top: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      color: var(--pink);
+    }
+    .tallies svg { display: block; }
+
+    .count {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      font-size: 0.7rem;
+      opacity: 0.5;
+    }
+
+    .note { margin-top: 1.2rem; font-size: 0.8rem; opacity: 0.55; min-height: 1.2em; }
+
+    @media (max-width: 520px) {
+      .grid { gap: 3px; }
+      .day { padding: 0.3rem; }
+      .count { display: none; }
+    }
+  </style>
+  <link rel="stylesheet" href="../theme.css" />
+</head>
+<body>
+  <main class="wrap">
+    <p class="eyebrow">Marketing Meetup</p>
+    <h1>Click what day works</h1>
+    <p class="prompt">Tap every day in December that works for you. Each click adds a tally.</p>
+
+    <h2 class="month">December 2026</h2>
+    <div class="grid" id="grid"></div>
+    <p class="note" id="note"></p>
+  </main>
+
+  <script>
+    // Tallies are shared by every visitor through a free public counter service.
+    const API = 'https://abacus.jasoncameron.dev';
+    const NS = 'maketing-meetup-dec-2026';
+    const grid = document.getElementById('grid');
+    const note = document.getElementById('note');
+
+    const store = {
+      get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+      set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    };
+    const mine = new Set(store.get('meetup-voted') || []);
+
+    ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(d => {
+      const el = document.createElement('div');
+      el.className = 'dow';
+      el.textContent = d;
+      grid.appendChild(el);
+    });
+
+    // December 1, 2026 is a Tuesday.
+    const firstDow = new Date(2026, 11, 1).getDay();
+    for (let i = 0; i < firstDow; i++) {
+      const b = document.createElement('div');
+      b.className = 'blank';
+      grid.appendChild(b);
+    }
+
+    // Groups of four strokes, the fifth crossing them.
+    function tallySvg(n) {
+      const strokes = Math.min(n, 4);
+      let s = '';
+      for (let i = 0; i < strokes; i++) s += `<line x1="${3 + i * 5}" y1="2" x2="${3 + i * 5}" y2="22"/>`;
+      if (n === 5) s += '<line x1="1" y1="18" x2="20" y2="6"/>';
+      const w = n === 5 ? 21 : 3 + (strokes - 1) * 5 + 3;
+      return `<svg viewBox="0 0 ${w} 24" style="width:auto;height:clamp(14px,2.4vw,22px)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${s}</svg>`;
+    }
+
+    function renderTallies(cell, count) {
+      let html = '';
+      for (let left = count; left > 0; left -= 5) html += tallySvg(Math.min(5, left));
+      cell.querySelector('.tallies').innerHTML = html;
+      cell.querySelector('.count').textContent = count ? count : '';
+      cell.setAttribute('aria-label', `December ${cell.dataset.day}, ${count} vote${count === 1 ? '' : 's'}`);
+    }
+
+    const cells = [];
+    for (let d = 1; d <= 31; d++) {
+      const cell = document.createElement('button');
+      cell.className = 'day' + (mine.has(d) ? ' voted' : '');
+      cell.dataset.day = d;
+      cell.innerHTML = `<span class="num">${d}</span><span class="count"></span><span class="tallies"></span>`;
+      cell.addEventListener('click', () => vote(cell));
+      grid.appendChild(cell);
+      cells.push(cell);
+      renderTallies(cell, 0);
+    }
+
+    async function load() {
+      await Promise.all(cells.map(async cell => {
+        try {
+          const r = await fetch(`${API}/get/${NS}/day-${cell.dataset.day}`);
+          if (r.ok) renderTallies(cell, (await r.json()).value || 0);
+        } catch (e) { note.textContent = 'Couldn’t load the tallies. Refresh to try again.'; }
+      }));
+    }
+
+    async function vote(cell) {
+      const d = Number(cell.dataset.day);
+      try {
+        const r = await fetch(`${API}/hit/${NS}/day-${d}`);
+        if (!r.ok) throw new Error();
+        renderTallies(cell, (await r.json()).value);
+        mine.add(d);
+        store.set('meetup-voted', [...mine]);
+        cell.classList.add('voted');
+        note.textContent = `Tally added for December ${d}.`;
+      } catch (e) {
+        note.textContent = 'That click didn’t save. Try again in a moment.';
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>
