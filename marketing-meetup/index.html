@@ -60,10 +60,14 @@
       padding-bottom: 0.4rem;
     }
 
-    .day, .blank { aspect-ratio: 1 / 1; border-radius: 4px; }
+    .cell, .blank { aspect-ratio: 1 / 1; }
+    .cell { position: relative; }
 
     .day {
       position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 4px;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
@@ -78,7 +82,7 @@
     }
     .day:hover { border-color: var(--pink); }
     .day:active { transform: scale(0.97); }
-    .day.voted { border-color: var(--pink); }
+    .cell.voted .day { border-color: var(--pink); }
 
     .num { font-size: clamp(0.8rem, 1.6vw, 1rem); font-weight: 600; }
 
@@ -99,12 +103,34 @@
       opacity: 0.5;
     }
 
+    /* Shown only on days this visitor has tallied; removes one of their own tallies. */
+    .undo {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      display: none;
+      padding: 2px 6px;
+      border: 0;
+      border-radius: 3px;
+      background: rgba(var(--dark-rgb), 0.08);
+      color: inherit;
+      font: inherit;
+      font-size: 0.65rem;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      opacity: 0.75;
+      transition: opacity 0.2s, color 0.2s;
+    }
+    .undo:hover { opacity: 1; color: var(--pink); }
+    .cell.voted .undo { display: block; }
+
     .note { margin-top: 1.2rem; font-size: 0.8rem; opacity: 0.55; min-height: 1.2em; }
 
     @media (max-width: 520px) {
       .grid { gap: 3px; }
       .day { padding: 0.3rem; }
       .count { display: none; }
+      .undo { right: 2px; bottom: 2px; padding: 1px 4px; font-size: 0.6rem; }
     }
   </style>
   <link rel="stylesheet" href="../theme.css" />
@@ -113,7 +139,7 @@
   <main class="wrap">
     <p class="eyebrow">Marketing Meetup</p>
     <h1>Click what day works</h1>
-    <p class="prompt">Tap every day in December that works for you. Each click adds a tally.</p>
+    <p class="prompt">Tap every day in December that works for you. Each click adds a tally. Clicked the wrong day? Hit undo.</p>
 
     <h2 class="month">December 2026</h2>
     <div class="grid" id="grid"></div>
@@ -131,7 +157,13 @@
       get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
       set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
     };
-    const mine = new Set(store.get('meetup-voted') || []);
+    // How many tallies this visitor has added per day, so they can only undo their own.
+    let mine = store.get('meetup-mine');
+    if (!mine) {
+      mine = {};
+      (store.get('meetup-voted') || []).forEach(d => { mine[d] = 1; });
+    }
+    const saveMine = () => store.set('meetup-mine', mine);
 
     ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(d => {
       const el = document.createElement('div');
@@ -158,47 +190,74 @@
       return `<svg viewBox="0 0 ${w} 24" style="width:auto;height:clamp(14px,2.4vw,22px)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${s}</svg>`;
     }
 
-    function renderTallies(cell, count) {
+    // The counter service can only count up, so each day keeps two counters:
+    // clicks (day-N) and undos (day-N-undo). The tally shown is the difference.
+    const totals = {};
+
+    function render(d) {
+      const { adds = 0, undos = 0 } = totals[d] || {};
+      const count = Math.max(0, adds - undos);
+      const cell = cells[d - 1];
+      const btn = cell.querySelector('.day');
       let html = '';
       for (let left = count; left > 0; left -= 5) html += tallySvg(Math.min(5, left));
       cell.querySelector('.tallies').innerHTML = html;
       cell.querySelector('.count').textContent = count ? count : '';
-      cell.setAttribute('aria-label', `December ${cell.dataset.day}, ${count} vote${count === 1 ? '' : 's'}`);
+      btn.setAttribute('aria-label', `December ${d}, ${count} vote${count === 1 ? '' : 's'}. Click to add a tally.`);
+      cell.classList.toggle('voted', (mine[d] || 0) > 0);
     }
 
     const cells = [];
     for (let d = 1; d <= 31; d++) {
-      const cell = document.createElement('button');
-      cell.className = 'day' + (mine.has(d) ? ' voted' : '');
-      cell.dataset.day = d;
-      cell.innerHTML = `<span class="num">${d}</span><span class="count"></span><span class="tallies"></span>`;
-      cell.addEventListener('click', () => vote(cell));
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.innerHTML =
+        `<button class="day" type="button"><span class="num">${d}</span><span class="count"></span><span class="tallies"></span></button>` +
+        `<button class="undo" type="button" aria-label="Undo your tally for December ${d}">Undo</button>`;
+      cell.querySelector('.day').addEventListener('click', () => change(d, 'adds'));
+      cell.querySelector('.undo').addEventListener('click', () => change(d, 'undos'));
       grid.appendChild(cell);
       cells.push(cell);
-      renderTallies(cell, 0);
+      totals[d] = { adds: 0, undos: 0 };
+      render(d);
     }
+
+    const key = (d, kind) => `day-${d}${kind === 'undos' ? '-undo' : ''}`;
 
     async function load() {
-      await Promise.all(cells.map(async cell => {
-        try {
-          const r = await fetch(`${API}/get/${NS}/day-${cell.dataset.day}`);
-          if (r.ok) renderTallies(cell, (await r.json()).value || 0);
-        } catch (e) { note.textContent = 'Couldn’t load the tallies. Refresh to try again.'; }
+      let failed = false;
+      await Promise.all(cells.map(async (_, i) => {
+        const d = i + 1;
+        await Promise.all(['adds', 'undos'].map(async kind => {
+          try {
+            const r = await fetch(`${API}/get/${NS}/${key(d, kind)}`);
+            if (r.ok) totals[d][kind] = (await r.json()).value || 0;
+          } catch (e) { failed = true; }
+        }));
+        render(d);
       }));
+      if (failed) note.textContent = 'Couldn’t load the tallies. Refresh to try again.';
     }
 
-    async function vote(cell) {
-      const d = Number(cell.dataset.day);
+    const busy = new Set();
+
+    async function change(d, kind) {
+      if (kind === 'undos' && !(mine[d] > 0)) return;
+      if (busy.has(d)) return;
+      busy.add(d);
       try {
-        const r = await fetch(`${API}/hit/${NS}/day-${d}`);
+        const r = await fetch(`${API}/hit/${NS}/${key(d, kind)}`);
         if (!r.ok) throw new Error();
-        renderTallies(cell, (await r.json()).value);
-        mine.add(d);
-        store.set('meetup-voted', [...mine]);
-        cell.classList.add('voted');
-        note.textContent = `Tally added for December ${d}.`;
+        totals[d][kind] = (await r.json()).value;
+        mine[d] = (mine[d] || 0) + (kind === 'adds' ? 1 : -1);
+        if (mine[d] <= 0) delete mine[d];
+        saveMine();
+        render(d);
+        note.textContent = kind === 'adds' ? `Tally added for December ${d}.` : `Tally removed from December ${d}.`;
       } catch (e) {
         note.textContent = 'That click didn’t save. Try again in a moment.';
+      } finally {
+        busy.delete(d);
       }
     }
 
