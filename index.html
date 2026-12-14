@@ -17,7 +17,7 @@
     }
 
     /* ── Side nav: a fixed rail on the right with rotated text ── */
-    :root { --rail: 4rem; }
+    :root { --rail: 5.5rem; }
     body { padding-right: var(--rail); }
 
     .topbar {
@@ -40,6 +40,7 @@
       white-space: nowrap;
     }
     .topbar .brand {
+      font-size: 1.25rem;
       font-weight: 700;
       letter-spacing: 0.02em;
     }
@@ -50,7 +51,7 @@
       margin-top: 2rem;
     }
     .topbar-links a {
-      font-size: 0.75rem;
+      font-size: 0.95rem;
       letter-spacing: 0.2em;
       text-transform: uppercase;
       opacity: 0.6;
@@ -87,7 +88,7 @@
       margin-bottom: 1.2rem;
     }
     .hero h1 {
-      font-size: clamp(2rem, 5vw, 5rem);
+      font-size: clamp(2.5rem, 6.5vw, 6.5rem);
       font-weight: 700;
       line-height: 0.9;
       letter-spacing: -0.02em;
@@ -229,12 +230,14 @@
     /* ── About: sits in the gallery, at the bottom of the left column ── */
     .about { scroll-margin-top: 3rem; padding-top: 1rem; }
     .about-content { max-width: 440px; }
+    /* Same type as the name at the top */
     .about-content .eyebrow {
-      font-size: clamp(1.4rem, 2.4vw, 2.2rem);
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
+      font-size: clamp(2.5rem, 6.5vw, 6.5rem);
+      font-weight: 700;
+      line-height: 0.9;
+      letter-spacing: -0.02em;
       color: var(--pink);
-      margin-bottom: 1rem;
+      margin-bottom: 1.2rem;
     }
     .about-content p  { font-size: clamp(0.9rem, 1.2vw, 1.05rem); line-height: 1.8; opacity: 0.75; }
     .socials { display: flex; gap: 1rem; margin-top: 1.4rem; }
@@ -286,9 +289,10 @@
       .topbar .brand, .topbar-links a { writing-mode: horizontal-tb; }
       .topbar-links { flex-direction: row; margin: 0; gap: 1.4rem; }
       .topbar-links a { padding: 0.6rem 0; }   /* bigger tap target */
+      .topbar .brand { font-size: 1.1rem; }
 
       .hero { padding: 2.5rem 1.25rem 2.5rem; }
-      .hero h1 { font-size: clamp(2rem, 10vw, 3.5rem); }
+      .hero h1, .about-content .eyebrow { font-size: clamp(2.4rem, 12vw, 4.2rem); }
       .gallery { padding: 0 1.25rem; }
       .about-content { max-width: none; }
       .about { scroll-margin-top: 4.5rem; }
